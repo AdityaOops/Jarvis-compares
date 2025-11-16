@@ -1,0 +1,176 @@
+# 🤖 JARVIS COMPARES - Docker Compose Configuration
+# Built with 2024-2025 best practices
+# This file makes it easy to start/stop Jarvis Compares with simple commands
+
+services:
+  # Main Jarvis Compares service
+  jarvis-compares:
+    # Container name (you'll see this when running 'docker ps')
+    container_name: jarvis-compares
+    
+    # Build the Docker image from the Dockerfile in current directory
+    build:
+      context: .
+      dockerfile: Dockerfile
+      # Use BuildKit for better caching and performance
+      args:
+        BUILDKIT_INLINE_CACHE: 1
+    
+    # Image name and tag
+    image: jarvis-compares:1.0
+    
+    # Port mapping: YOUR_COMPUTER:DOCKER_CONTAINER
+    # Access web UI at http://localhost:5000
+    # Change "5000" to another number if port 5000 is busy (like 5001, 8080, etc.)
+    ports:
+      - "5000:5000"
+    
+    # Volume mapping: YOUR_WINDOWS_FOLDER:DOCKER_FOLDER
+    # This lets Docker access files on your Windows computer
+    volumes:
+      # Map input folder (PUT YOUR PDFs HERE)
+      - ./input:/input:rw
+      
+      # Map output folder (GET YOUR RESULTS HERE)
+      - ./input/output:/output:rw
+      
+      # If you want to modify the code and see changes immediately:
+      # Uncomment the line below (remove the #)
+      # - ./app:/app:ro
+    
+    # Environment variables (settings)
+    environment:
+      # Default DPI for PDF conversion
+      # 200 = balanced quality/speed (recommended)
+      # 300 = high quality (slower)
+      # 150 = faster (lower quality)
+      - DEFAULT_DPI=200
+      
+      # Default sensitivity for change detection
+      # 0.15 = balanced (recommended)
+      # 0.10 = more sensitive (catches small changes)
+      # 0.25 = less sensitive (only major changes)
+      - DEFAULT_SENSITIVITY=0.15
+      
+      # Flask web server settings
+      - FLASK_APP=web_app.py
+      - FLASK_ENV=production
+      
+      # Python optimization
+      - PYTHONUNBUFFERED=1
+      - PYTHONDONTWRITEBYTECODE=1
+    
+    # Restart policy: Restart unless explicitly stopped
+    # Options: no, always, on-failure, unless-stopped
+    restart: unless-stopped
+    
+    # Health check - Docker monitors if container is healthy
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:5000/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+    
+    # Resource limits (BEST PRACTICE - prevents container from consuming all resources)
+    deploy:
+      resources:
+        limits:
+          cpus: '2.0'      # Maximum 2 CPU cores
+          memory: 4G       # Maximum 4GB RAM
+        reservations:
+          cpus: '0.5'      # Minimum 0.5 CPU cores  
+          memory: 512M     # Minimum 512MB RAM
+    
+    # Security options (BEST PRACTICE)
+    security_opt:
+      - no-new-privileges:true  # Prevent privilege escalation
+    
+    # Read-only root filesystem where possible (security hardening)
+    # Commented out because app needs to write to /tmp
+    # read_only: true
+    
+    # Logging configuration (prevent logs from consuming disk space)
+    logging:
+      driver: "json-file"
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+# ==========================================
+# BEGINNER COMMANDS CHEAT SHEET
+# ==========================================
+#
+# Start Jarvis Compares:
+#   docker compose up -d
+#   (Note: modern Docker uses 'docker compose' without the hyphen)
+#
+# Stop Jarvis Compares:
+#   docker compose down
+#
+# View logs (see what it's doing):
+#   docker compose logs -f
+#
+# Restart:
+#   docker compose restart
+#
+# Rebuild (after changing code):
+#   docker compose up -d --build
+#
+# Check status:
+#   docker compose ps
+#
+# Remove everything (clean start):
+#   docker compose down -v
+#   docker compose up -d --build
+#
+# ==========================================
+# ACCESSING YOUR FILES
+# ==========================================
+#
+# Windows Path          → Docker Path
+# ============================================
+# .\input\old.pdf       → /input/old.pdf
+# .\input\new.pdf       → /input/new.pdf
+# .\input\output\       → /output/
+#
+# Example:
+# 1. Put PDFs in: C:\jarvis-compares-docker\input\
+# 2. Results appear in: C:\jarvis-compares-docker\input\output\
+#
+# ==========================================
+# TROUBLESHOOTING
+# ==========================================
+#
+# Container won't start?
+#   docker compose logs
+#
+# Port 5000 busy?
+#   Change "5000:5000" to "5001:5000" above
+#   Then access at: http://localhost:5001
+#
+# Files not accessible?
+#   Make sure files are in ./input/ folder
+#   Check: docker exec jarvis-compares ls -la /input
+#
+# Out of memory?
+#   Increase deploy.resources.limits.memory above
+#   Or close other programs
+#
+# Permission errors?
+#   Check volume mounts have :rw (read-write) flag
+#
+# ==========================================
+# 2024-2025 BEST PRACTICES APPLIED:
+# ==========================================
+#
+# ✅ No version field (deprecated)
+# ✅ Specific image tag (not :latest)  
+# ✅ Health checks configured
+# ✅ Resource limits set
+# ✅ Security hardening (no-new-privileges)
+# ✅ Logging limits (prevent disk fill)
+# ✅ Restart policy configured
+# ✅ Volume permissions explicit (:rw)
+# ✅ BuildKit enabled for better caching
+# ==========================================

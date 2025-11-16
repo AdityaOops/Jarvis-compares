@@ -1,0 +1,46 @@
+# Python Dependencies for Jarvis Compares
+# These packages will be installed inside the Docker container
+
+# Computer Vision
+opencv-python-headless==4.8.1.78    # Image processing and change detection (headless = no GUI)
+numpy==1.24.3                        # Array operations for image data
+
+# Image Processing
+Pillow==10.0.1                       # Image manipulation (resize, draw, convert)
+pdf2image==1.16.3                    # Convert PDF pages to images
+
+# PDF Processing
+pdfplumber==0.10.3                   # Extract text and tables from PDFs
+reportlab==4.0.5                     # Create PDFs with markups
+img2pdf==0.5.0                       # Convert images to PDF
+
+# Data Processing
+pandas==2.0.3                        # Create Excel reports
+openpyxl==3.1.2                      # Excel file support for pandas
+
+# Web Interface
+Flask==3.0.0                         # Web framework for UI
+Flask-Cors==4.0.0                    # Cross-Origin Resource Sharing for web API
+Werkzeug==3.0.1                      # WSGI utility library for Flask
+
+# Utilities
+python-magic==0.4.27                 # File type detection
+python-dotenv==1.0.0                 # Environment variable management
+
+# NOTES FOR BEGINNERS:
+# ====================
+# 
+# What are these packages?
+# - opencv-python-headless: Detects visual changes between documents
+# - Pillow: Draws RED rectangles around changes
+# - pdf2image: Converts PDF to images for comparison
+# - pdfplumber: Reads text from PDFs
+# - pandas: Creates Excel reports
+# - Flask: Runs the web interface
+#
+# You don't need to install these manually!
+# Docker automatically installs them when building the container.
+#
+# If you want to update versions:
+# 1. Change version numbers above
+# 2. Rebuild: docker-compose up -d --build

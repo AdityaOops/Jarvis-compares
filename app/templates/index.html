@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>🤖 Jarvis Compares - Document Comparison Tool</title>
+    <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}">
+</head>
+<body>
+    <div class="container">
+        <!-- Header -->
+        <header class="header">
+            <h1>🤖 Jarvis Compares</h1>
+            <p class="subtitle">Engineering Document Comparison with RED Rectangle Markup</p>
+        </header>
+
+        <!-- Info Box -->
+        <div class="info-box">
+            <h3>📋 How It Works</h3>
+            <ol>
+                <li>Upload your <strong>old/original</strong> document (PDF or image)</li>
+                <li>Upload your <strong>new/revised</strong> document (PDF or image)</li>
+                <li>Adjust settings if needed (or use defaults)</li>
+                <li>Click <strong>"Compare Documents"</strong></li>
+                <li>Download your results: <strong>PDF</strong> with RED rectangles + <strong>Excel</strong> report</li>
+            </ol>
+        </div>
+
+        <!-- Upload Form -->
+        <div class="upload-section">
+            <form id="compareForm" enctype="multipart/form-data">
+                <!-- Old Document Upload -->
+                <div class="upload-box">
+                    <label for="oldDoc">📄 Old/Original Document</label>
+                    <input type="file" id="oldDoc" name="old_doc" accept=".pdf,.jpg,.jpeg,.png,.tiff,.bmp" required>
+                    <div class="file-info" id="oldFileInfo"></div>
+                </div>
+
+                <!-- New Document Upload -->
+                <div class="upload-box">
+                    <label for="newDoc">📄 New/Revised Document</label>
+                    <input type="file" id="newDoc" name="new_doc" accept=".pdf,.jpg,.jpeg,.png,.tiff,.bmp" required>
+                    <div class="file-info" id="newFileInfo"></div>
+                </div>
+
+                <!-- Settings -->
+                <div class="settings-section">
+                    <h3>⚙️ Settings (Optional)</h3>
+                    
+                    <div class="setting-row">
+                        <label for="dpi">
+                            DPI (Resolution):
+                            <span class="help-text">Higher = better quality but slower (100-600)</span>
+                        </label>
+                        <input type="number" id="dpi" name="dpi" value="200" min="50" max="600">
+                        <span class="current-value" id="dpiValue">200</span>
+                    </div>
+
+                    <div class="setting-row">
+                        <label for="sensitivity">
+                            Sensitivity:
+                            <span class="help-text">Lower = more sensitive to small changes (0.05-0.50)</span>
+                        </label>
+                        <input type="number" id="sensitivity" name="sensitivity" value="0.15" min="0.05" max="0.50" step="0.01">
+                        <span class="current-value" id="sensitivityValue">0.15</span>
+                    </div>
+
+                    <div class="presets">
+                        <button type="button" onclick="setPreset('fast')">⚡ Fast (Low Quality)</button>
+                        <button type="button" onclick="setPreset('balanced')">⚖️ Balanced (Recommended)</button>
+                        <button type="button" onclick="setPreset('quality')">🎯 High Quality (Slow)</button>
+                    </div>
+                </div>
+
+                <!-- Submit Button -->
+                <button type="submit" class="submit-btn" id="submitBtn">
+                    🚀 Compare Documents
+                </button>
+            </form>
+        </div>
+
+        <!-- Progress Section -->
+        <div id="progressSection" class="progress-section" style="display: none;">
+            <div class="progress-bar">
+                <div class="progress-fill" id="progressFill"></div>
+            </div>
+            <p class="progress-text" id="progressText">Processing...</p>
+        </div>
+
+        <!-- Results Section -->
+        <div id="resultsSection" class="results-section" style="display: none;">
+            <h2>✅ Comparison Complete!</h2>
+            <p>Your documents have been compared. Download the results below:</p>
+            
+            <div class="download-buttons">
+                <a id="downloadPdf" class="download-btn pdf-btn" download>
+                    📑 Download Marked PDF
+                </a>
+                <a id="downloadExcel" class="download-btn excel-btn" download>
+                    📊 Download Excel Report
+                </a>
+            </div>
+
+            <button onclick="resetForm()" class="reset-btn">🔄 Compare Another Document</button>
+        </div>
+
+        <!-- Error Section -->
+        <div id="errorSection" class="error-section" style="display: none;">
+            <h3>❌ Error</h3>
+            <p id="errorMessage"></p>
+            <button onclick="resetForm()" class="reset-btn">🔄 Try Again</button>
+        </div>
+
+        <!-- Recent Results -->
+        <div class="recent-section">
+            <h3>📁 Recent Comparisons</h3>
+            <button onclick="loadRecent()" class="load-recent-btn">🔍 Show Recent Results</button>
+            <div id="recentResults" class="recent-results" style="display: none;"></div>
+        </div>
+
+        <!-- Footer -->
+        <footer class="footer">
+            <p>
+                <strong>Supported formats:</strong> PDF, JPEG, PNG, TIFF, BMP<br>
+                <strong>Max file size:</strong> 100 MB per file<br>
+                <strong>Best for:</strong> P&ID diagrams, technical drawings, CAD exports, engineering specs
+            </p>
+        </footer>
+    </div>
+
+    <script>
+        // Show file info when selected
+        document.getElementById('oldDoc').addEventListener('change', function(e) {
+            showFileInfo(e.target.files[0], 'oldFileInfo');
+        });
+
+        document.getElementById('newDoc').addEventListener('change', function(e) {
+            showFileInfo(e.target.files[0], 'newFileInfo');
+        });
+
+        function showFileInfo(file, elementId) {
+            if (file) {
+                const sizeMB = (file.size / (1024 * 1024)).toFixed(2);
+                document.getElementById(elementId).innerHTML = `
+                    ✅ <strong>${file.name}</strong> (${sizeMB} MB)
+                `;
+            }
+        }
+
+        // Update value displays
+        document.getElementById('dpi').addEventListener('input', function() {
+            document.getElementById('dpiValue').textContent = this.value;
+        });
+
+        document.getElementById('sensitivity').addEventListener('input', function() {
+            document.getElementById('sensitivityValue').textContent = this.value;
+        });
+
+        // Presets
+        function setPreset(type) {
+            if (type === 'fast') {
+                document.getElementById('dpi').value = 150;
+                document.getElementById('sensitivity').value = 0.20;
+            } else if (type === 'balanced') {
+                document.getElementById('dpi').value = 200;
+                document.getElementById('sensitivity').value = 0.15;
+            } else if (type === 'quality') {
+                document.getElementById('dpi').value = 300;
+                document.getElementById('sensitivity').value = 0.10;
+            }
+            document.getElementById('dpiValue').textContent = document.getElementById('dpi').value;
+            document.getElementById('sensitivityValue').textContent = document.getElementById('sensitivity').value;
+        }
+
+        // Form submission
+        document.getElementById('compareForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            // Hide previous results/errors
+            document.getElementById('resultsSection').style.display = 'none';
+            document.getElementById('errorSection').style.display = 'none';
+            
+            // Show progress
+            document.getElementById('progressSection').style.display = 'block';
+            document.getElementById('submitBtn').disabled = true;
+            
+            // Prepare form data
+            const formData = new FormData(this);
+            
+            try {
+                // Simulate progress
+                let progress = 0;
+                const progressInterval = setInterval(() => {
+                    progress += 5;
+                    if (progress <= 90) {
+                        document.getElementById('progressFill').style.width = progress + '%';
+                    }
+                }, 500);
+                
+                // Submit form
+                const response = await fetch('/compare', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                clearInterval(progressInterval);
+                document.getElementById('progressFill').style.width = '100%';
+                
+                const data = await response.json();
+                
+                if (response.ok && data.success) {
+                    // Show results
+                    document.getElementById('progressSection').style.display = 'none';
+                    document.getElementById('resultsSection').style.display = 'block';
+                    
+                    // Set download links
+                    document.getElementById('downloadPdf').href = data.files.pdf;
+                    document.getElementById('downloadExcel').href = data.files.excel;
+                } else {
+                    throw new Error(data.error || 'Comparison failed');
+                }
+            } catch (error) {
+                // Show error
+                document.getElementById('progressSection').style.display = 'none';
+                document.getElementById('errorSection').style.display = 'block';
+                document.getElementById('errorMessage').textContent = error.message;
+            } finally {
+                document.getElementById('submitBtn').disabled = false;
+            }
+        });
+
+        // Reset form
+        function resetForm() {
+            document.getElementById('compareForm').reset();
+            document.getElementById('oldFileInfo').innerHTML = '';
+            document.getElementById('newFileInfo').innerHTML = '';
+            document.getElementById('resultsSection').style.display = 'none';
+            document.getElementById('errorSection').style.display = 'none';
+            document.getElementById('progressSection').style.display = 'none';
+            document.getElementById('progressFill').style.width = '0%';
+        }
+
+        // Load recent results
+        async function loadRecent() {
+            const recentDiv = document.getElementById('recentResults');
+            recentDiv.innerHTML = '<p>Loading...</p>';
+            recentDiv.style.display = 'block';
+            
+            try {
+                const response = await fetch('/results');
+                const data = await response.json();
+                
+                if (data.results && data.results.length > 0) {
+                    let html = '<table><tr><th>Date/Time</th><th>PDF</th><th>Excel</th></tr>';
+                    data.results.forEach(result => {
+                        const date = result.timestamp.replace('_', ' ').replace(/(\d{4})(\d{2})(\d{2})/, '$1-$2-$3');
+                        html += `
+                            <tr>
+                                <td>${date}</td>
+                                <td><a href="${result.pdf_url}" class="small-btn">📑 PDF (${result.pdf_size})</a></td>
+                                <td><a href="${result.excel_url}" class="small-btn">📊 Excel (${result.excel_size})</a></td>
+                            </tr>
+                        `;
+                    });
+                    html += '</table>';
+                    recentDiv.innerHTML = html;
+                } else {
+                    recentDiv.innerHTML = '<p>No recent comparisons found.</p>';
+                }
+            } catch (error) {
+                recentDiv.innerHTML = '<p>Error loading results.</p>';
+            }
+        }
+    </script>
+</body>
+</html>
